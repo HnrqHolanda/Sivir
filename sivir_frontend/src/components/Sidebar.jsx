@@ -2,17 +2,12 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Building2, Cable, Activity, Filter, ChevronLeft } from 'lucide-react';
 import { useInstitutions } from './institutions/InstitutionsProvider';
-
-
-const useLinks = () => ({
-  links: [],
-  addLink: () => {},
-  removeLink: () => {},
-});
+import { useLinks } from './links/LinksProvider';
+import ExportDataButton from '../components/ExportDataButton'
 
 export default function Sidebar() {
   const navigate = useNavigate();
-  const [currentView, setCurrentView] = useState('menu'); // 'menu', 'institutions', 'links', 'monitoring', 'filters'
+  const [currentView, setCurrentView] = useState('menu');
 
   const menuItems = [
     {
@@ -68,8 +63,9 @@ export default function Sidebar() {
         )}
       </div>
 
-      {/* Rodapé: Logout */}
-      <div className="p-4 border-t border-zinc-800">
+      {/* Rodapé: Export e Logout */}
+      <div className="p-4 border-t border-zinc-800 space-y-2">
+        <ExportDataButton />
         <button
           onClick={() => navigate('/login')}
           className="w-full rounded-xl border border-zinc-700 px-4 py-2 text-sm hover:border-zinc-500 hover:bg-zinc-900 transition"
@@ -132,6 +128,7 @@ function InstitutionsLevel({ onBack }) {
     photoUrl: '',
   });
 
+  // Atualiza form quando clicar no mapa
   useEffect(() => {
     if (pendingLatLng) {
       const [lat, lng] = pendingLatLng;
@@ -142,18 +139,17 @@ function InstitutionsLevel({ onBack }) {
   const handleSubmit = (e) => {
     e.preventDefault();
     try {
-      const item = addInstitution(form);
-      // Mantém tipo/status/coords; limpa nome/obs
-      setForm((f) => ({ ...f, name: '', notes: '' }));
-      // após adicionar, "consome" a pendência de clique (opcional)
+      addInstitution(form);
+      setForm((f) => ({ ...f, name: '', notes: '', photoUrl: '' }));
       setPendingLatLng(null);
+      alert('Instituição adicionada com sucesso!');
     } catch (err) {
       alert(err?.message || 'Erro ao adicionar.');
     }
   };
 
   const onFocus = (lat, lng) => {
-    window.dispatchEvent(new CustomEvent('sivir:focus', { detail: { lat, lng, zoom: 13 } }));
+    window.dispatchEvent(new CustomEvent('sivir:focus', { detail: { lat, lng, zoom: 15 } }));
   };
 
   return (
@@ -171,9 +167,9 @@ function InstitutionsLevel({ onBack }) {
       {/* Formulário */}
       <form onSubmit={handleSubmit} className="space-y-3">
         <div className="space-y-1">
-          <label className="text-xs text-zinc-400">Nome</label>
+          <label className="text-xs text-zinc-400">Nome *</label>
           <input
-            className="w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm outline-none"
+            className="w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm outline-none focus:border-zinc-500"
             placeholder="Ex.: 3º GAC AP"
             value={form.name}
             onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
@@ -210,21 +206,23 @@ function InstitutionsLevel({ onBack }) {
 
         <div className="grid grid-cols-2 gap-2">
           <div className="space-y-1">
-            <label className="text-xs text-zinc-400">Lat</label>
+            <label className="text-xs text-zinc-400">Lat *</label>
             <input
-              className="w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm outline-none"
+              className="w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm outline-none focus:border-zinc-500"
               placeholder="-29.6868"
               value={form.lat}
               onChange={(e) => setForm((f) => ({ ...f, lat: e.target.value }))}
+              required
             />
           </div>
           <div className="space-y-1">
-            <label className="text-xs text-zinc-400">Lng</label>
+            <label className="text-xs text-zinc-400">Lng *</label>
             <input
-              className="w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm outline-none"
+              className="w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm outline-none focus:border-zinc-500"
               placeholder="-53.8149"
               value={form.lng}
               onChange={(e) => setForm((f) => ({ ...f, lng: e.target.value }))}
+              required
             />
           </div>
         </div>
@@ -232,9 +230,9 @@ function InstitutionsLevel({ onBack }) {
         <div className="space-y-1">
           <label className="text-xs text-zinc-400">Observações</label>
           <textarea
-            rows={3}
-            className="w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm outline-none resize-y"
-            placeholder="Ex.: contato, IP, observações…"
+            rows={2}
+            className="w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm outline-none resize-y focus:border-zinc-500"
+            placeholder="Ex.: contato, IP, observações..."
             value={form.notes}
             onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))}
           />
@@ -243,30 +241,30 @@ function InstitutionsLevel({ onBack }) {
         <div className="space-y-1">
           <label className="text-xs text-zinc-400">Foto (URL)</label>
           <input
-            className="w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm outline-none"
+            className="w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm outline-none focus:border-zinc-500"
             placeholder="Ex.: /photos/3gacap.jpg"
             value={form.photoUrl}
             onChange={(e) => setForm((f) => ({ ...f, photoUrl: e.target.value }))}
           />
-          <p className="text-[11px] text-zinc-500">
-            Dica: coloque imagens em /public/photos
-          </p>
         </div>
 
         <button
           type="submit"
-          className="w-full rounded-xl border border-zinc-700 px-4 py-2 text-sm hover:border-zinc-500 hover:bg-zinc-900 transition"
+          className="w-full rounded-xl border border-zinc-700 px-4 py-2 text-sm font-medium hover:border-zinc-500 hover:bg-zinc-900 transition"
         >
-          Adicionar
+          Adicionar Instituição
         </button>
 
         <p className="text-[11px] text-zinc-500">
-          Dica: clique no mapa para preencher Lat/Lng automaticamente.
+          💡 Dica: clique no mapa para preencher Lat/Lng automaticamente.
         </p>
       </form>
 
       {/* Lista */}
       <div className="space-y-2">
+        <h3 className="text-xs font-semibold text-zinc-400">
+          Cadastradas ({institutions.length})
+        </h3>
         {institutions.length === 0 ? (
           <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 px-3 py-3 text-xs text-zinc-400">
             Nenhuma instituição cadastrada ainda.
@@ -281,23 +279,38 @@ function InstitutionsLevel({ onBack }) {
                 <div className="text-sm font-medium">{i.name}</div>
                 <span className={pillClass(i.status)}>{i.status}</span>
               </div>
+              {i.photoUrl && (
+                <div className="mt-2 mb-2">
+                  <img 
+                    src={i.photoUrl} 
+                    alt={i.name}
+                    className="w-full h-24 object-cover rounded border border-zinc-700"
+                    onError={(e) => {
+                      e.target.style.display = 'none';
+                      console.error('Erro ao carregar imagem:', i.photoUrl);
+                    }}
+                  />
+                </div>
+              )}
               <div className="mt-1 text-xs text-zinc-400">
                 <div>{i.type}</div>
                 <div>({i.lat.toFixed(6)}, {i.lng.toFixed(6)})</div>
-                {i.notes && <div className="mt-1">{i.notes}</div>}
+                {i.notes && <div className="mt-1 italic">{i.notes}</div>}
               </div>
               <div className="mt-2 flex gap-2">
                 <button
                   onClick={() => onFocus(i.lat, i.lng)}
-                  className="rounded-lg border border-zinc-700 px-3 py-1 text-xs hover:bg-zinc-900"
+                  className="rounded-lg border border-zinc-700 px-3 py-1 text-xs hover:bg-zinc-800 transition"
                 >
                   Focar
                 </button>
                 <button
                   onClick={() => {
-                    if (confirm('Remover esta instituição?')) removeInstitution(i.id);
+                    if (window.confirm('Remover esta instituição?')) {
+                      removeInstitution(i.id);
+                    }
                   }}
-                  className="rounded-lg border border-red-800/60 text-red-300 px-3 py-1 text-xs hover:bg-red-950/30"
+                  className="rounded-lg border border-red-800/60 text-red-300 px-3 py-1 text-xs hover:bg-red-950/30 transition"
                 >
                   Remover
                 </button>
@@ -329,14 +342,9 @@ function LinksLevel({ onBack }) {
   const handleSubmit = (e) => {
     e.preventDefault();
     try {
-      if (!form.institutionA || !form.institutionB) {
-        throw new Error('Selecione ambas as instituições.');
-      }
-      if (form.institutionA === form.institutionB) {
-        throw new Error('Selecione instituições diferentes.');
-      }
       addLink(form);
       setForm((f) => ({ ...f, bandwidth: '', notes: '' }));
+      alert('Enlace adicionado com sucesso!');
     } catch (err) {
       alert(err?.message || 'Erro ao adicionar enlace.');
     }
@@ -356,12 +364,12 @@ function LinksLevel({ onBack }) {
 
       {institutions.length < 2 ? (
         <div className="rounded-lg border border-amber-800/60 bg-amber-950/20 px-3 py-3 text-xs text-amber-300">
-          Cadastre pelo menos 2 instituições para criar enlaces.
+          ⚠️ Cadastre pelo menos 2 instituições para criar enlaces.
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-3">
           <div className="space-y-1">
-            <label className="text-xs text-zinc-400">Instituição A</label>
+            <label className="text-xs text-zinc-400">Instituição A *</label>
             <select
               className="w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm"
               value={form.institutionA}
@@ -376,7 +384,7 @@ function LinksLevel({ onBack }) {
           </div>
 
           <div className="space-y-1">
-            <label className="text-xs text-zinc-400">Instituição B</label>
+            <label className="text-xs text-zinc-400">Instituição B *</label>
             <select
               className="w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm"
               value={form.institutionB}
@@ -420,7 +428,7 @@ function LinksLevel({ onBack }) {
           <div className="space-y-1">
             <label className="text-xs text-zinc-400">Largura de Banda</label>
             <input
-              className="w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm outline-none"
+              className="w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm outline-none focus:border-zinc-500"
               placeholder="Ex.: 100 Mbps"
               value={form.bandwidth}
               onChange={(e) => setForm((f) => ({ ...f, bandwidth: e.target.value }))}
@@ -431,7 +439,7 @@ function LinksLevel({ onBack }) {
             <label className="text-xs text-zinc-400">Observações</label>
             <textarea
               rows={2}
-              className="w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm outline-none resize-y"
+              className="w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm outline-none resize-y focus:border-zinc-500"
               placeholder="Ex.: informações técnicas..."
               value={form.notes}
               onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))}
@@ -440,7 +448,7 @@ function LinksLevel({ onBack }) {
 
           <button
             type="submit"
-            className="w-full rounded-xl border border-zinc-700 px-4 py-2 text-sm hover:border-zinc-500 hover:bg-zinc-900 transition"
+            className="w-full rounded-xl border border-zinc-700 px-4 py-2 text-sm font-medium hover:border-zinc-500 hover:bg-zinc-900 transition"
           >
             Adicionar Enlace
           </button>
@@ -449,7 +457,9 @@ function LinksLevel({ onBack }) {
 
       {/* Lista de Enlaces */}
       <div className="space-y-2">
-        <h3 className="text-xs font-semibold text-zinc-400">Enlaces Cadastrados</h3>
+        <h3 className="text-xs font-semibold text-zinc-400">
+          Cadastrados ({links.length})
+        </h3>
         {links.length === 0 ? (
           <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 px-3 py-3 text-xs text-zinc-400">
             Nenhum enlace cadastrado ainda.
@@ -473,14 +483,16 @@ function LinksLevel({ onBack }) {
                 <div className="mt-1 text-xs text-zinc-400">
                   <div>Tipo: {link.type}</div>
                   {link.bandwidth && <div>Banda: {link.bandwidth}</div>}
-                  {link.notes && <div className="mt-1">{link.notes}</div>}
+                  {link.notes && <div className="mt-1 italic">{link.notes}</div>}
                 </div>
                 <div className="mt-2">
                   <button
                     onClick={() => {
-                      if (confirm('Remover este enlace?')) removeLink(link.id);
+                      if (window.confirm('Remover este enlace?')) {
+                        removeLink(link.id);
+                      }
                     }}
-                    className="rounded-lg border border-red-800/60 text-red-300 px-3 py-1 text-xs hover:bg-red-950/30"
+                    className="rounded-lg border border-red-800/60 text-red-300 px-3 py-1 text-xs hover:bg-red-950/30 transition"
                   >
                     Remover
                   </button>
@@ -518,76 +530,84 @@ function MonitoringLevel({ onBack }) {
         <h2 className="text-sm font-semibold text-zinc-300">Monitoramento</h2>
       </div>
 
-      {/* Resumo Geral */}
-      <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-4">
-        <h3 className="text-xs font-semibold text-zinc-400 mb-3">Resumo Geral</h3>
-        
-        <div className="space-y-3">
-          <div>
-            <div className="flex items-center justify-between mb-1">
-              <span className="text-xs text-zinc-400">Enlaces Operantes</span>
-              <span className="text-sm font-semibold text-emerald-400">{operatingPercentage}%</span>
-            </div>
-            <div className="w-full bg-zinc-800 rounded-full h-2">
-              <div
-                className="bg-emerald-600 h-2 rounded-full transition-all"
-                style={{ width: `${operatingPercentage}%` }}
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-3 gap-2 pt-2">
-            <div className="rounded-lg bg-emerald-950/30 border border-emerald-800/40 p-2">
-              <div className="text-xs text-emerald-400">Operante</div>
-              <div className="text-lg font-bold text-emerald-300">{operatingLinks.length}</div>
-            </div>
-            <div className="rounded-lg bg-amber-950/30 border border-amber-800/40 p-2">
-              <div className="text-xs text-amber-400">Degradado</div>
-              <div className="text-lg font-bold text-amber-300">{degradedLinks.length}</div>
-            </div>
-            <div className="rounded-lg bg-red-950/30 border border-red-800/40 p-2">
-              <div className="text-xs text-red-400">Inoperante</div>
-              <div className="text-lg font-bold text-red-300">{failedLinks.length}</div>
-            </div>
-          </div>
+      {totalLinks === 0 ? (
+        <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 px-3 py-3 text-xs text-zinc-400">
+          Nenhum enlace cadastrado para monitorar.
         </div>
-      </div>
-
-      {/* Enlaces com Problema */}
-      <div className="space-y-2">
-        <h3 className="text-xs font-semibold text-zinc-400">
-          Enlaces com Problema ({degradedLinks.length + failedLinks.length})
-        </h3>
-        
-        {[...degradedLinks, ...failedLinks].length === 0 ? (
-          <div className="rounded-lg border border-emerald-800/60 bg-emerald-950/20 px-3 py-3 text-xs text-emerald-300">
-            Todos os enlaces estão operantes!
-          </div>
-        ) : (
-          [...degradedLinks, ...failedLinks].map((link) => {
-            const instA = institutions.find((i) => i.id === link.institutionA);
-            const instB = institutions.find((i) => i.id === link.institutionB);
+      ) : (
+        <>
+          {/* Resumo Geral */}
+          <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-4">
+            <h3 className="text-xs font-semibold text-zinc-400 mb-3">Resumo Geral</h3>
             
-            return (
-              <div
-                key={link.id}
-                className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-3"
-              >
-                <div className="flex items-center justify-between">
-                  <div className="text-sm font-medium">
-                    {instA?.name || '?'} ↔ {instB?.name || '?'}
-                  </div>
-                  <span className={pillClass(link.status)}>{link.status}</span>
+            <div className="space-y-3">
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <span className="text-xs text-zinc-400">Enlaces Operantes</span>
+                  <span className="text-sm font-semibold text-emerald-400">{operatingPercentage}%</span>
                 </div>
-                <div className="mt-1 text-xs text-zinc-400">
-                  <div>Tipo: {link.type}</div>
-                  {link.bandwidth && <div>Banda: {link.bandwidth}</div>}
+                <div className="w-full bg-zinc-800 rounded-full h-2">
+                  <div
+                    className="bg-emerald-600 h-2 rounded-full transition-all"
+                    style={{ width: `${operatingPercentage}%` }}
+                  />
                 </div>
               </div>
-            );
-          })
-        )}
-      </div>
+
+              <div className="grid grid-cols-3 gap-2 pt-2">
+                <div className="rounded-lg bg-emerald-950/30 border border-emerald-800/40 p-2">
+                  <div className="text-xs text-emerald-400">Operante</div>
+                  <div className="text-lg font-bold text-emerald-300">{operatingLinks.length}</div>
+                </div>
+                <div className="rounded-lg bg-amber-950/30 border border-amber-800/40 p-2">
+                  <div className="text-xs text-amber-400">Degradado</div>
+                  <div className="text-lg font-bold text-amber-300">{degradedLinks.length}</div>
+                </div>
+                <div className="rounded-lg bg-red-950/30 border border-red-800/40 p-2">
+                  <div className="text-xs text-red-400">Inoperante</div>
+                  <div className="text-lg font-bold text-red-300">{failedLinks.length}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Enlaces com Problema */}
+          <div className="space-y-2">
+            <h3 className="text-xs font-semibold text-zinc-400">
+              Enlaces com Problema ({degradedLinks.length + failedLinks.length})
+            </h3>
+            
+            {[...degradedLinks, ...failedLinks].length === 0 ? (
+              <div className="rounded-lg border border-emerald-800/60 bg-emerald-950/20 px-3 py-3 text-xs text-emerald-300">
+                ✅ Todos os enlaces estão operantes!
+              </div>
+            ) : (
+              [...degradedLinks, ...failedLinks].map((link) => {
+                const instA = institutions.find((i) => i.id === link.institutionA);
+                const instB = institutions.find((i) => i.id === link.institutionB);
+                
+                return (
+                  <div
+                    key={link.id}
+                    className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-3"
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className="text-sm font-medium">
+                        {instA?.name || '?'} ↔ {instB?.name || '?'}
+                      </div>
+                      <span className={pillClass(link.status)}>{link.status}</span>
+                    </div>
+                    <div className="mt-1 text-xs text-zinc-400">
+                      <div>Tipo: {link.type}</div>
+                      {link.bandwidth && <div>Banda: {link.bandwidth}</div>}
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </>
+      )}
     </div>
   );
 }
@@ -597,7 +617,7 @@ function FiltersLevel({ onBack }) {
   const { links } = useLinks();
   const { institutions } = useInstitutions();
   
-  const [filterType, setFilterType] = useState('status'); // 'status' ou 'institutions'
+  const [filterType, setFilterType] = useState('status');
   const [selectedInst1, setSelectedInst1] = useState('');
   const [selectedInst2, setSelectedInst2] = useState('');
 
@@ -687,6 +707,20 @@ function FiltersLevel({ onBack }) {
             </select>
           </div>
 
+          <div className="space-y-1">
+            <label className="text-xs text-zinc-400">Instituição 2 (opcional)</label>
+            <select
+              className="w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm"
+              value={selectedInst2}
+              onChange={(e) => setSelectedInst2(e.target.value)}
+            >
+              <option value="">Todas</option>
+              {institutions.map((i) => (
+                <option key={i.id} value={i.id}>{i.name}</option>
+              ))}
+            </select>
+          </div>
+
           <p className="text-[11px] text-zinc-500">
             Selecione uma ou duas instituições para filtrar os enlaces conectados a elas.
           </p>
@@ -722,7 +756,7 @@ function FiltersLevel({ onBack }) {
                 <div className="mt-1 text-xs text-zinc-400">
                   <div>Tipo: {link.type}</div>
                   {link.bandwidth && <div>Banda: {link.bandwidth}</div>}
-                  {link.notes && <div className="mt-1">{link.notes}</div>}
+                  {link.notes && <div className="mt-1 italic">{link.notes}</div>}
                 </div>
               </div>
             );
@@ -731,5 +765,20 @@ function FiltersLevel({ onBack }) {
       </div>
     </div>
   );
+}
+
+// Função auxiliar para estilizar os pills de status
+function pillClass(status) {
+  const base = 'rounded-full px-2 py-0.5 text-[11px] font-semibold';
+  switch (status) {
+    case 'operante':
+      return `${base} bg-emerald-700 text-white`;
+    case 'degradado':
+      return `${base} bg-amber-700 text-white`;
+    case 'inoperante':
+      return `${base} bg-red-800 text-white`;
+    default:
+      return `${base} bg-zinc-700 text-white`;
+  }
 }
 

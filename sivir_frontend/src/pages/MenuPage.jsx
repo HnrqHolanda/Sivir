@@ -4,9 +4,10 @@ import 'leaflet/dist/leaflet.css';
 import { MapContainer, TileLayer } from 'react-leaflet';
 import Sidebar from '../components/Sidebar.jsx';
 import { InstitutionsProvider } from '../components/institutions/InstitutionsProvider.jsx';
+import { LinksProvider } from '../components/links/LinksProvider.jsx';
 import { MapClickCapture } from '../components/map/MapClickCapture.jsx';
 import { MapMarkers } from '../components/map/MapMarkers.jsx';
-import { LinksProvider } from '../components/links/LinksProvider.jsx';
+import { MapLinks } from '../components/map/MapLinks.jsx';
 
 export default function MenuPage() {
   // Santa Maria - RS
@@ -35,6 +36,8 @@ export default function MenuPage() {
                 />
                 {/* Captura cliques para preencher lat/lng do formulário */}
                 <MapClickCapture />
+                {/* Renderiza as linhas dos enlaces ANTES dos marcadores */}
+                <MapLinks />
                 {/* Marcadores provenientes do estado global de instituições */}
                 <MapMarkers />
               </MapContainer>

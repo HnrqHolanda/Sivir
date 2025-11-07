@@ -1,0 +1,24 @@
+[
+  {
+    "id": "5db99eca-8a3f-4fcc-9062-745dbc3e4566",
+    "name": "Parque 3°",
+    "type": "OM",
+    "status": "operante",
+    "lat": -29.686346,
+    "lng": -53.843111,
+    "notes": "",
+    "photoUrl": "/icons/logo_PRQ3.png",
+    "createdAt": "2025-11-06T19:25:55.200Z"
+  },
+  {
+    "id": "07608a2a-3e59-4842-87fa-d1f6ff534823",
+    "name": "DA-DCT",
+    "type": "OM",
+    "status": "operante",
+    "lat": -29.692312,
+    "lng": -53.843054,
+    "notes": "",
+    "photoUrl": "/icons/logo_DADCT.png",
+    "createdAt": "2025-11-06T18:55:44.431Z"
+  }
+]
